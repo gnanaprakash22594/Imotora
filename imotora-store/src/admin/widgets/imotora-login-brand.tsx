@@ -104,7 +104,7 @@ const ImotoraLoginBrand = () => {
             textTransform: "uppercase",
           }}
         >
-          COLLECT &bull; RACE &bull; DISPLAY
+          OWN THE GRID
         </span>
         <div
           style={{

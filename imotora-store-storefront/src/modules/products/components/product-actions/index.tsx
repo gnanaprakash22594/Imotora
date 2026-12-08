@@ -1,6 +1,6 @@
 "use client"
 
-import { addToCart } from "@lib/data/cart"
+import { useCart } from "@lib/context/cart-context"
 import { useIntersection } from "@lib/hooks/use-in-view"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { getPreorderInfo } from "@lib/util/preorder"
@@ -44,8 +44,10 @@ export default function ProductActions({
       : {}
   )
   const [isAdding, setIsAdding] = useState(false)
+  const [isBuyingNow, setIsBuyingNow] = useState(false)
   const [paymentMode, setPaymentMode] = useState<"deposit_50" | "full">("deposit_50")
-  const countryCode = useParams().countryCode as string
+  const countryCode = (useParams().countryCode as string) || "in"
+  const { getLineItem, addItem, updateItemQuantity } = useCart()
 
   const { isPreorder, depositPercent, releaseDate, note: preorderNote } =
     getPreorderInfo(product)
@@ -114,25 +116,56 @@ export default function ProductActions({
   const actionsRef = useRef<HTMLDivElement>(null)
   const inView = useIntersection(actionsRef, "0px")
 
+  const cartItem = getLineItem(selectedVariant?.id)
+  const inCartQty = cartItem?.quantity ?? 0
+  const isInCart = inCartQty > 0
+
+  const preorderMetadata = isPreorder
+    ? {
+        is_preorder: true,
+        preorder_payment_mode: paymentMode,
+        deposit_percent: paymentMode === "deposit_50" ? depositPercent : 100,
+        preorder_release_date: releaseDate || "Coming Soon",
+      }
+    : undefined
+
   const handleAddToCart = async () => {
     if (!selectedVariant?.id) return null
     setIsAdding(true)
-    await addToCart({
+    await addItem({
       variantId: selectedVariant.id,
       quantity: 1,
       countryCode,
-      ...(isPreorder
-        ? {
-            metadata: {
-              is_preorder: true,
-              preorder_payment_mode: paymentMode,
-              deposit_percent: paymentMode === "deposit_50" ? depositPercent : 100,
-              preorder_release_date: releaseDate || "Coming Soon",
-            },
-          }
-        : {}),
+      metadata: preorderMetadata,
     })
     setIsAdding(false)
+  }
+
+  const handleUpdateQty = async (nextQty: number) => {
+    if (!cartItem) return
+    setIsAdding(true)
+    await updateItemQuantity(cartItem.lineId, nextQty)
+    setIsAdding(false)
+  }
+
+  const handleBuyNow = async () => {
+    if (!selectedVariant?.id) return
+    setIsBuyingNow(true)
+    try {
+      if (!isInCart) {
+        await addItem({
+          variantId: selectedVariant.id,
+          quantity: 1,
+          countryCode,
+          metadata: preorderMetadata,
+        })
+      }
+      const prefix =
+        countryCode && countryCode.toLowerCase() !== "in" ? `/${countryCode}` : ""
+      router.push(`${prefix}/checkout`)
+    } catch {
+      setIsBuyingNow(false)
+    }
   }
 
   return (
@@ -235,36 +268,85 @@ export default function ProductActions({
 
         <ProductPrice product={product} variant={selectedVariant} />
 
+        {isInCart ? (
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between rounded-lg bg-emerald-50 border border-emerald-300 px-3 py-2 text-xs font-extrabold text-emerald-800">
+              <span>✓ Added to your Garage Cart</span>
+              <span>{inCartQty} {inCartQty === 1 ? "unit" : "units"}</span>
+            </div>
+            <div className="flex items-center justify-between rounded-lg bg-emerald-600 text-white h-11 overflow-hidden shadow-md">
+              <button
+                type="button"
+                onClick={() => handleUpdateQty(inCartQty - 1)}
+                disabled={isAdding || !!disabled}
+                aria-label="Decrease quantity"
+                className="w-12 h-full flex items-center justify-center text-lg font-black hover:bg-emerald-700 transition-colors disabled:opacity-50"
+              >
+                −
+              </button>
+              <span className="text-sm font-extrabold">
+                {isAdding ? "Updating..." : `${inCartQty} in Cart`}
+              </span>
+              <button
+                type="button"
+                onClick={() => handleUpdateQty(inCartQty + 1)}
+                disabled={isAdding || !!disabled}
+                aria-label="Increase quantity"
+                className="w-12 h-full flex items-center justify-center text-lg font-black hover:bg-emerald-700 transition-colors disabled:opacity-50"
+              >
+                +
+              </button>
+            </div>
+          </div>
+        ) : (
+          <Button
+            onClick={handleAddToCart}
+            disabled={
+              !inStock ||
+              !selectedVariant ||
+              !!disabled ||
+              isAdding ||
+              !isValidVariant
+            }
+            variant="primary"
+            className="w-full h-11 font-extrabold text-sm border-none shadow-md"
+            style={{
+              backgroundColor: "var(--imotora-red)",
+              color: "#FFFFFF",
+            }}
+            isLoading={isAdding}
+            data-testid="add-product-button"
+          >
+            {!selectedVariant && !options
+              ? "Select variant"
+              : !inStock || !isValidVariant
+              ? "Out of stock"
+              : isPreorder
+              ? paymentMode === "deposit_50" && unitPriceNum > 0
+                ? `Pre-Order — Pay ${depositPercent}% (${convertToLocale({
+                    amount: depositNow,
+                    currency_code: currencyCode,
+                  })})`
+                : "Pre-Order — Pay Full Amount"
+              : "Add to Cart"}
+          </Button>
+        )}
+
         <Button
-          onClick={handleAddToCart}
+          onClick={handleBuyNow}
           disabled={
             !inStock ||
             !selectedVariant ||
             !!disabled ||
-            isAdding ||
+            isBuyingNow ||
             !isValidVariant
           }
-          variant="primary"
-          className="w-full h-11 font-extrabold text-sm border-none shadow-md"
-          style={{
-            backgroundColor: isPreorder ? "#0D0D10" : "var(--imotora-red)",
-            color: "#FFFFFF",
-          }}
-          isLoading={isAdding}
-          data-testid="add-product-button"
+          variant="secondary"
+          className="w-full h-11 font-extrabold text-sm !bg-[#0D0D10] hover:!bg-black !text-white border-none shadow-md"
+          isLoading={isBuyingNow}
+          data-testid="buy-now-button"
         >
-          {!selectedVariant && !options
-            ? "Select variant"
-            : !inStock || !isValidVariant
-            ? "Out of stock"
-            : isPreorder
-            ? paymentMode === "deposit_50" && unitPriceNum > 0
-              ? `Pre-Order — Pay ${depositPercent}% (${convertToLocale({
-                  amount: depositNow,
-                  currency_code: currencyCode,
-                })})`
-              : "Pre-Order — Pay Full Amount"
-            : "Add to Cart"}
+          {isPreorder ? "Buy Now — Reserve Allocation →" : "Buy Now →"}
         </Button>
 
         <MobileActions
@@ -274,7 +356,11 @@ export default function ProductActions({
           updateOptions={setOptionValue}
           inStock={inStock}
           handleAddToCart={handleAddToCart}
+          handleBuyNow={handleBuyNow}
+          inCartQty={inCartQty}
+          handleUpdateQty={handleUpdateQty}
           isAdding={isAdding}
+          isBuyingNow={isBuyingNow}
           show={!inView}
           optionsDisabled={!!disabled || isAdding}
         />

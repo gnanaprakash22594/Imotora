@@ -14,8 +14,8 @@ export default async function Footer() {
                 alt="iMotora"
                 className="h-12 w-auto object-contain"
               />
-              <span className="text-[9.5px] font-bold tracking-[0.22em] text-zinc-700 uppercase mt-1 pl-1">
-                COLLECT &bull; RACE &bull; DISPLAY
+              <span className="text-[10px] font-extrabold tracking-[0.28em] text-zinc-800 uppercase mt-1 pl-1">
+                OWN THE GRID
               </span>
             </LocalizedClientLink>
             <p className="text-xs text-zinc-500 leading-relaxed max-w-[230px]">

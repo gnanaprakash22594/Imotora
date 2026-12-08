@@ -8,11 +8,18 @@ import "styles/globals.css"
 export const metadata: Metadata = {
   metadataBase: new URL(getBaseURL()),
   title: {
-    default: "iMotora | The World of Automotive Collectibles",
+    default: "iMotora | Own the Grid — Automotive Collectibles",
     template: "%s | iMotora",
   },
   description:
-    "Discover premium 1:64, 1:43, and 1:18 die-cast cars, pre-orders, racing tracks, LED display cases, and collector accessories at iMotora. Collect • Race • Display.",
+    "Own the Grid. Discover premium 1:64, 1:43, and 1:18 die-cast cars, pre-orders, racing tracks, LED display cases, and collector accessories at iMotora.",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon.png", type: "image/png", sizes: "512x512" },
+    ],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+  },
 }
 
 export default function RootLayout(props: { children: React.ReactNode }) {

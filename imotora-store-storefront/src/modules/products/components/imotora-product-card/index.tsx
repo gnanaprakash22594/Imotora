@@ -1,13 +1,13 @@
 "use client"
 
 import React, { useState, useTransition } from "react"
-import { useParams } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 import { HttpTypes } from "@medusajs/types"
-import { addToCart } from "@lib/data/cart"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { getPreorderInfo } from "@lib/util/preorder"
 import { convertToLocale } from "@lib/util/money"
 import { useWishlist } from "@lib/context/wishlist-context"
+import { useCart } from "@lib/context/cart-context"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 export default function ImotoraProductCard({
@@ -16,15 +16,21 @@ export default function ImotoraProductCard({
   product: HttpTypes.StoreProduct
 }) {
   const params = useParams()
+  const router = useRouter()
   const countryCode = (params?.countryCode as string) || "in"
   const { isWishlisted, toggleItem } = useWishlist()
+  const { getLineItem, addItem, updateItemQuantity } = useCart()
   const [isPending, startTransition] = useTransition()
-  const [added, setAdded] = useState(false)
+  const [buyingNow, setBuyingNow] = useState(false)
 
   const { cheapestPrice } = getProductPrice({ product })
   const firstVariant = product.variants?.[0]
   const metadata = (product.metadata || {}) as Record<string, any>
   const { isPreorder, depositPercent, releaseDate } = getPreorderInfo(product)
+
+  const cartItem = getLineItem(firstVariant?.id, product.id)
+  const inCartQty = cartItem?.quantity ?? 0
+  const isInCart = inCartQty > 0
 
   const displayPrice = cheapestPrice?.calculated_price || "₹1,999"
   const numericAmount = cheapestPrice?.calculated_price_number ?? 0
@@ -55,6 +61,15 @@ export default function ImotoraProductCard({
 
   const wishlisted = isWishlisted(product.id)
 
+  const preorderMetadata = isPreorder
+    ? {
+        is_preorder: true,
+        preorder_payment_mode: "deposit_50",
+        deposit_percent: depositPercent,
+        preorder_release_date: releaseDate || "Coming Soon",
+      }
+    : undefined
+
   const handleToggleWishlist = (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
@@ -75,38 +90,74 @@ export default function ImotoraProductCard({
 
     startTransition(async () => {
       try {
-        await addToCart({
+        await addItem({
           variantId: firstVariant.id,
           quantity: 1,
           countryCode,
-          ...(isPreorder
-            ? {
-                metadata: {
-                  is_preorder: true,
-                  preorder_payment_mode: "deposit_50",
-                  deposit_percent: depositPercent,
-                  preorder_release_date: releaseDate || "Coming Soon",
-                },
-              }
-            : {}),
+          metadata: preorderMetadata,
         })
-        setAdded(true)
-        setTimeout(() => setAdded(false), 1800)
       } catch (err) {
         console.error("Failed to add to cart:", err)
       }
     })
   }
 
+  const handleUpdateQty = (e: React.MouseEvent, nextQty: number) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (!cartItem) return
+
+    startTransition(async () => {
+      try {
+        await updateItemQuantity(cartItem.lineId, nextQty)
+      } catch (err) {
+        console.error("Failed to update quantity:", err)
+      }
+    })
+  }
+
+  const handleBuyNow = async (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (!firstVariant?.id) return
+
+    setBuyingNow(true)
+    try {
+      if (!isInCart) {
+        await addItem({
+          variantId: firstVariant.id,
+          quantity: 1,
+          countryCode,
+          metadata: preorderMetadata,
+        })
+      }
+      const prefix =
+        countryCode && countryCode.toLowerCase() !== "in" ? `/${countryCode}` : ""
+      router.push(`${prefix}/checkout`)
+    } catch (err) {
+      console.error("Failed to start Buy Now:", err)
+      setBuyingNow(false)
+    }
+  }
+
   return (
     <div
-      className="group bg-white rounded-xl overflow-hidden flex flex-col justify-between shadow-md hover:shadow-xl transition-all duration-300 border border-zinc-200 hover:border-[var(--imotora-red)]"
+      className={`group bg-white rounded-xl overflow-hidden flex flex-col justify-between transition-all duration-300 border ${
+        isInCart
+          ? "border-emerald-500 ring-2 ring-emerald-500/25 shadow-lg"
+          : "border-zinc-200 hover:border-[var(--imotora-red)] shadow-md hover:shadow-xl"
+      }`}
       data-testid="product-wrapper"
     >
-      {/* Image, Pre-Order Badge & Wishlist */}
+      {/* Image, In-Cart / Pre-Order Badges & Wishlist */}
       <div className="relative bg-white pt-4 px-3 pb-2">
-        {isPreorder && (
-          <div className="absolute top-3 left-3 z-10 flex flex-col items-start gap-1">
+        <div className="absolute top-3 left-3 z-10 flex flex-col items-start gap-1">
+          {isInCart && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-extrabold uppercase tracking-wider shadow">
+              ✓ In Cart &bull; {inCartQty}
+            </span>
+          )}
+          {isPreorder && (
             <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#0D0D10] text-white text-[10px] font-extrabold uppercase tracking-wider shadow">
               <span
                 className="w-1.5 h-1.5 rounded-full animate-pulse"
@@ -114,8 +165,8 @@ export default function ImotoraProductCard({
               />
               PRE-ORDER &bull; {depositPercent}%
             </span>
-          </div>
-        )}
+          )}
+        </div>
 
         <button
           type="button"
@@ -153,7 +204,7 @@ export default function ImotoraProductCard({
         </LocalizedClientLink>
       </div>
 
-      {/* Info & CTA */}
+      {/* Info & CTAs */}
       <div className="px-3.5 pb-3.5 pt-2 flex flex-col flex-1 justify-between bg-white">
         <div>
           <LocalizedClientLink href={`/products/${product.handle}`}>
@@ -192,36 +243,63 @@ export default function ImotoraProductCard({
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={handleAddToCart}
-          disabled={isPending || !firstVariant?.id}
-          className={`mt-3 w-full py-2.5 rounded-md text-xs font-extrabold tracking-wide transition-all duration-200 flex items-center justify-center gap-1.5 active:scale-[0.98] disabled:opacity-60 ${
-            added
-              ? "bg-emerald-600 text-white"
-              : isPreorder
-              ? "bg-[#0D0D10] hover:bg-[var(--imotora-red)] text-white"
-              : "text-white"
-          }`}
-          style={
-            !added && !isPreorder
-              ? { backgroundColor: "var(--imotora-red)" }
-              : undefined
-          }
-        >
-          {isPending ? (
-            <>
-              <span className="w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-              {isPreorder ? "Reserving..." : "Adding..."}
-            </>
-          ) : added ? (
-            isPreorder ? "✓ 50% Deposit Added" : "✓ Added to Cart"
-          ) : isPreorder ? (
-            `Pre-Order (${depositPercent}% Deposit)`
+        {/* Persistent Add-to-Cart / Qty Stepper + Buy Now */}
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {isInCart ? (
+            <div className="flex items-center justify-between rounded-md bg-emerald-600 text-white overflow-hidden h-9 shadow-sm">
+              <button
+                type="button"
+                onClick={(e) => handleUpdateQty(e, inCartQty - 1)}
+                disabled={isPending}
+                aria-label="Decrease quantity"
+                className="w-8 h-full flex items-center justify-center font-black text-sm hover:bg-emerald-700 active:bg-emerald-800 transition-colors disabled:opacity-50"
+              >
+                −
+              </button>
+              <span className="text-xs font-extrabold px-1 select-none">
+                {isPending ? "…" : inCartQty}
+              </span>
+              <button
+                type="button"
+                onClick={(e) => handleUpdateQty(e, inCartQty + 1)}
+                disabled={isPending}
+                aria-label="Increase quantity"
+                className="w-8 h-full flex items-center justify-center font-black text-sm hover:bg-emerald-700 active:bg-emerald-800 transition-colors disabled:opacity-50"
+              >
+                +
+              </button>
+            </div>
           ) : (
-            "Add to Cart"
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              disabled={isPending || !firstVariant?.id}
+              className="h-9 px-2 rounded-md text-[11.5px] font-extrabold tracking-wide text-white transition-all duration-200 flex items-center justify-center gap-1 active:scale-[0.98] disabled:opacity-60"
+              style={{ backgroundColor: "var(--imotora-red)" }}
+            >
+              {isPending ? (
+                <span className="w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+              ) : isPreorder ? (
+                `Pre-Order`
+              ) : (
+                "Add to Cart"
+              )}
+            </button>
           )}
-        </button>
+
+          <button
+            type="button"
+            onClick={handleBuyNow}
+            disabled={buyingNow || !firstVariant?.id}
+            className="h-9 px-2 rounded-md bg-[#0D0D10] hover:bg-black text-white text-[11.5px] font-extrabold tracking-wide transition-all duration-200 flex items-center justify-center gap-1 active:scale-[0.98] disabled:opacity-60"
+          >
+            {buyingNow ? (
+              <span className="w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+            ) : (
+              "Buy Now"
+            )}
+          </button>
+        </div>
       </div>
     </div>
   )

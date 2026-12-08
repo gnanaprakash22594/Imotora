@@ -124,7 +124,7 @@ export async function addToCart({
   quantity: number
   countryCode: string
   metadata?: Record<string, unknown>
-}) {
+}): Promise<HttpTypes.StoreCart | null> {
   if (!variantId) {
     throw new Error("Missing variant ID when adding to cart")
   }
@@ -139,7 +139,7 @@ export async function addToCart({
     ...(await getAuthHeaders()),
   }
 
-  await sdk.store.cart
+  const updated = await sdk.store.cart
     .createLineItem(
       cart.id,
       {
@@ -147,17 +147,24 @@ export async function addToCart({
         quantity,
         ...(metadata ? { metadata } : {}),
       },
-      {},
+      {
+        fields:
+          "*items, *region, *items.product, *items.variant, *items.thumbnail, *items.metadata, +items.total, *promotions, +shipping_methods.name",
+      },
       headers
     )
-    .then(async () => {
+    .then(async ({ cart: nextCart }: { cart: HttpTypes.StoreCart }) => {
       const cartCacheTag = await getCacheTag("carts")
       revalidateTag(cartCacheTag)
 
       const fulfillmentCacheTag = await getCacheTag("fulfillment")
       revalidateTag(fulfillmentCacheTag)
+
+      return nextCart
     })
     .catch(medusaError)
+
+  return updated || null
 }
 
 export async function updateLineItem({
@@ -166,7 +173,7 @@ export async function updateLineItem({
 }: {
   lineId: string
   quantity: number
-}) {
+}): Promise<HttpTypes.StoreCart | null> {
   if (!lineId) {
     throw new Error("Missing lineItem ID when updating line item")
   }
@@ -181,19 +188,34 @@ export async function updateLineItem({
     ...(await getAuthHeaders()),
   }
 
-  await sdk.store.cart
-    .updateLineItem(cartId, lineId, { quantity }, {}, headers)
-    .then(async () => {
+  const updated = await sdk.store.cart
+    .updateLineItem(
+      cartId,
+      lineId,
+      { quantity },
+      {
+        fields:
+          "*items, *region, *items.product, *items.variant, *items.thumbnail, *items.metadata, +items.total, *promotions, +shipping_methods.name",
+      },
+      headers
+    )
+    .then(async ({ cart: nextCart }: { cart: HttpTypes.StoreCart }) => {
       const cartCacheTag = await getCacheTag("carts")
       revalidateTag(cartCacheTag)
 
       const fulfillmentCacheTag = await getCacheTag("fulfillment")
       revalidateTag(fulfillmentCacheTag)
+
+      return nextCart
     })
     .catch(medusaError)
+
+  return updated || null
 }
 
-export async function deleteLineItem(lineId: string) {
+export async function deleteLineItem(
+  lineId: string
+): Promise<HttpTypes.StoreCart | null> {
   if (!lineId) {
     throw new Error("Missing lineItem ID when deleting line item")
   }
@@ -218,6 +240,8 @@ export async function deleteLineItem(lineId: string) {
       revalidateTag(fulfillmentCacheTag)
     })
     .catch(medusaError)
+
+  return await retrieveCart(cartId)
 }
 
 export async function setShippingMethod({

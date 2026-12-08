@@ -18,7 +18,11 @@ type MobileActionsProps = {
   updateOptions: (title: string, value: string) => void
   inStock?: boolean
   handleAddToCart: () => void
+  handleBuyNow?: () => void
+  inCartQty?: number
+  handleUpdateQty?: (nextQty: number) => void
   isAdding?: boolean
+  isBuyingNow?: boolean
   show: boolean
   optionsDisabled: boolean
 }
@@ -30,7 +34,11 @@ const MobileActions: React.FC<MobileActionsProps> = ({
   updateOptions,
   inStock,
   handleAddToCart,
+  handleBuyNow,
+  inCartQty = 0,
+  handleUpdateQty,
   isAdding,
+  isBuyingNow,
   show,
   optionsDisabled,
 }) => {
@@ -98,12 +106,58 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                 </div>
               ) : null}
             </div>
-            <div
-              className={clx("grid grid-cols-2 w-full gap-x-2.5", {
-                "!grid-cols-1": isSimple,
-              })}
-            >
-              {!isSimple && (
+            <div className="grid grid-cols-2 w-full gap-x-2">
+              {inCartQty > 0 && handleUpdateQty ? (
+                <div className="flex items-center justify-between rounded-md bg-emerald-600 text-white h-10 overflow-hidden shadow-sm">
+                  <button
+                    type="button"
+                    onClick={() => handleUpdateQty(inCartQty - 1)}
+                    disabled={isAdding}
+                    aria-label="Decrease quantity"
+                    className="w-10 h-full flex items-center justify-center font-black text-base hover:bg-emerald-700"
+                  >
+                    −
+                  </button>
+                  <span className="text-xs font-extrabold">
+                    {isAdding ? "…" : `${inCartQty} in Cart`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleUpdateQty(inCartQty + 1)}
+                    disabled={isAdding}
+                    aria-label="Increase quantity"
+                    className="w-10 h-full flex items-center justify-center font-black text-base hover:bg-emerald-700"
+                  >
+                    +
+                  </button>
+                </div>
+              ) : (
+                <Button
+                  onClick={handleAddToCart}
+                  disabled={!inStock || !variant}
+                  className="w-full h-10 text-xs font-bold !bg-[var(--imotora-red)] hover:!bg-[var(--imotora-red-hover)] !text-white !border-0"
+                  isLoading={isAdding}
+                  data-testid="mobile-cart-button"
+                >
+                  {!variant
+                    ? "Select variant"
+                    : !inStock
+                    ? "Out of stock"
+                    : "Add to Cart"}
+                </Button>
+              )}
+
+              {handleBuyNow ? (
+                <Button
+                  onClick={handleBuyNow}
+                  disabled={!inStock || !variant || isBuyingNow}
+                  className="w-full h-10 text-xs font-bold !bg-[#0D0D10] hover:!bg-black !text-white !border-0"
+                  isLoading={isBuyingNow}
+                  data-testid="mobile-buy-now-button"
+                >
+                  Buy Now →
+                </Button>
+              ) : !isSimple ? (
                 <Button
                   onClick={open}
                   variant="secondary"
@@ -119,20 +173,7 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                     <ChevronDown />
                   </div>
                 </Button>
-              )}
-              <Button
-                onClick={handleAddToCart}
-                disabled={!inStock || !variant}
-                className="w-full h-10 text-xs font-bold !bg-[var(--imotora-red)] hover:!bg-[var(--imotora-red-hover)] !text-white !border-0"
-                isLoading={isAdding}
-                data-testid="mobile-cart-button"
-              >
-                {!variant
-                  ? "Select variant"
-                  : !inStock
-                  ? "Out of stock"
-                  : "Add to cart"}
-              </Button>
+              ) : null}
             </div>
           </div>
         </Transition>

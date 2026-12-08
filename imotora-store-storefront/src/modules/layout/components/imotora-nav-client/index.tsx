@@ -128,8 +128,8 @@ export default function ImotoraNavClient({
               alt="iMotora"
               className="h-8 sm:h-11 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03]"
             />
-            <span className="text-[7.5px] sm:text-[9.5px] font-bold tracking-[0.2em] sm:tracking-[0.22em] text-zinc-700 uppercase mt-0.5 pl-0.5 sm:pl-1">
-              COLLECT &bull; RACE &bull; DISPLAY
+            <span className="text-[8px] sm:text-[10px] font-extrabold tracking-[0.26em] sm:tracking-[0.28em] text-zinc-800 uppercase mt-0.5 pl-0.5 sm:pl-1">
+              OWN THE GRID
             </span>
           </LocalizedClientLink>
 

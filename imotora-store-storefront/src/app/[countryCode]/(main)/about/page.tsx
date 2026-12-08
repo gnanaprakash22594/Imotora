@@ -19,7 +19,7 @@ export default function AboutPage() {
           <div className="absolute inset-0 bg-gradient-to-r from-[#0B0B0E] via-[#0B0B0E]/80 to-transparent" />
           <div className="relative z-10 p-8 sm:p-12 max-w-2xl space-y-4">
             <span className="text-xs font-bold tracking-[0.25em] text-[#E11D2E] uppercase">
-              Collect &bull; Race &bull; Display
+              Own the Grid
             </span>
             <h1 className="font-racing text-4xl sm:text-5xl font-black leading-tight">
               Built By Enthusiasts, For <span className="text-[#E11D2E]">Collectors.</span>

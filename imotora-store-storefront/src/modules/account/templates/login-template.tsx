@@ -25,8 +25,8 @@ const LoginTemplate = () => {
             alt="iMotora"
             className="h-10 w-auto mx-auto object-contain"
           />
-          <p className="text-[10px] font-bold tracking-[0.24em] text-zinc-500 uppercase mt-1.5">
-            COLLECT &bull; RACE &bull; DISPLAY
+          <p className="text-[10px] font-extrabold tracking-[0.28em] text-zinc-600 uppercase mt-1.5">
+            OWN THE GRID
           </p>
         </div>
 
