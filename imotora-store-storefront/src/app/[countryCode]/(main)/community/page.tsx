@@ -1,19 +1,18 @@
 import { Metadata } from "next"
-import { getCommunityStats, listForumThreads } from "@lib/data/community"
+import { getCommunityStats } from "@lib/data/community"
 import { retrieveCustomer } from "@lib/data/customer"
 import ForumClient from "@modules/community/forum-client"
 
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
-  title: "Collector Community Forum",
+  title: "iMotora Community",
   description:
-    "Join the iMotora Community — register as a hobbyist, collector, retailer, or wholesaler, view live community stats, and join die-cast & F1 forum discussions.",
+    "Join the iMotora Community — register as a hobbyist, collector, retailer, or wholesaler and explore live community stats across India.",
 }
 
 export default async function CommunityPage() {
-  const [threads, stats, customer] = await Promise.all([
-    listForumThreads(),
+  const [stats, customer] = await Promise.all([
     getCommunityStats(),
     retrieveCustomer().catch(() => null),
   ])
@@ -31,7 +30,6 @@ export default async function CommunityPage() {
     >
       <div className="content-container">
         <ForumClient
-          initialThreads={threads}
           initialStats={stats}
           defaultAuthor={defaultAuthor}
           defaultEmail={defaultEmail}

@@ -47,7 +47,7 @@ export default function CommunityBanner() {
                   href="/community"
                   className="inline-flex items-center gap-2 bg-[#0D0D10] hover:bg-black text-white font-bold px-5 py-2.5 rounded-md text-sm shadow transition-all"
                 >
-                  View Stats &amp; Forum
+                  View Community Stats
                 </LocalizedClientLink>
               </div>
             </div>
