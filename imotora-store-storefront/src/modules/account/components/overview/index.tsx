@@ -11,13 +11,49 @@ type OverviewProps = {
 }
 
 const Overview = ({ customer, orders }: OverviewProps) => {
+  const meta = (customer?.metadata || {}) as Record<string, any>
+  const avatarUrl = meta.avatar_url as string | undefined
+  const initials = (
+    `${customer?.first_name?.[0] || ""}${customer?.last_name?.[0] || ""}` ||
+    customer?.email?.[0] ||
+    "I"
+  ).toUpperCase()
+
   return (
     <div data-testid="overview-page-wrapper">
-      <div className="hidden small:block">
-        <div className="text-xl-semi flex justify-between items-center mb-4">
-          <span data-testid="welcome-message" data-value={customer?.first_name}>
-            Hello {customer?.first_name}
-          </span>
+      <div className="block">
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-4">
+          <div className="flex items-center gap-3.5">
+            <LocalizedClientLink
+              href="/account/profile"
+              className="w-12 h-12 rounded-full overflow-hidden border-2 border-[var(--imotora-red)] bg-[#0D0D10] text-white flex items-center justify-center shrink-0 shadow"
+              title="Edit profile photo"
+            >
+              {avatarUrl ? (
+                <img
+                  src={avatarUrl}
+                  alt={customer?.first_name || "Avatar"}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <span className="font-racing text-base font-black">{initials}</span>
+              )}
+            </LocalizedClientLink>
+            <div>
+              <span
+                className="text-xl-semi block leading-tight"
+                data-testid="welcome-message"
+                data-value={customer?.first_name}
+              >
+                Hello {customer?.first_name}
+              </span>
+              {meta.collector_role && (
+                <span className="inline-block mt-0.5 px-2 py-0.5 rounded bg-zinc-100 text-[10px] font-extrabold uppercase tracking-wider text-zinc-700">
+                  {meta.collector_role}
+                </span>
+              )}
+            </div>
+          </div>
           <span className="text-small-regular text-ui-fg-base">
             Signed in as:{" "}
             <span

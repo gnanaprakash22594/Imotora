@@ -3,8 +3,9 @@ import { findOrCreateCustomerAndIssueToken } from "../_helpers"
 
 export async function GET(_req: MedusaRequest, res: MedusaResponse) {
   const clientId = process.env.GOOGLE_CLIENT_ID
+  const baseUrl = (process.env.STOREFRONT_URL || "http://localhost:3000").replace(/\/$/, "")
   const callbackUrl =
-    process.env.GOOGLE_CALLBACK_URL || "http://localhost:3000/in/account?google_callback=1"
+    process.env.GOOGLE_CALLBACK_URL || `${baseUrl}/account?google_callback=1`
 
   if (clientId) {
     const params = new URLSearchParams({
@@ -37,6 +38,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     let email = body.email
     let firstName = body.first_name
     let lastName = body.last_name
+    let avatarUrl: string | undefined
 
     // If a real Google ID Token is supplied, verify it with Google
     if (body.id_token) {
@@ -50,10 +52,12 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
         email?: string
         given_name?: string
         family_name?: string
+        picture?: string
       }
       email = profile.email
       firstName = profile.given_name || firstName
       lastName = profile.family_name || lastName
+      avatarUrl = profile.picture
     }
 
     if (!email || !email.includes("@")) {
@@ -64,6 +68,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
       email,
       first_name: firstName || email.split("@")[0],
       last_name: lastName || "Collector",
+      avatar_url: avatarUrl,
       provider: "google",
     })
 

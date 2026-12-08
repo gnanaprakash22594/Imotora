@@ -127,6 +127,22 @@ export async function login(_currentState: unknown, formData: FormData) {
   }
 }
 
+export const updateCustomerProfileMeta = async (
+  updates: Record<string, unknown>
+): Promise<{ ok: boolean; error?: string }> => {
+  try {
+    const existing = await retrieveCustomer()
+    const mergedMeta = {
+      ...((existing?.metadata as Record<string, unknown>) || {}),
+      ...updates,
+    }
+    await updateCustomer({ metadata: mergedMeta })
+    return { ok: true }
+  } catch (err: any) {
+    return { ok: false, error: err?.message || "Failed to save profile" }
+  }
+}
+
 export async function signout(countryCode: string) {
   await sdk.auth.logout()
 
@@ -140,7 +156,9 @@ export async function signout(countryCode: string) {
   const cartCacheTag = await getCacheTag("carts")
   revalidateTag(cartCacheTag)
 
-  redirect(`/${countryCode}/account`)
+  const prefix =
+    countryCode && countryCode.toLowerCase() !== "in" ? `/${countryCode}` : ""
+  redirect(`${prefix}/account`)
 }
 
 export async function transferCart() {

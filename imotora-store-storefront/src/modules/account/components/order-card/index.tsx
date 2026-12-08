@@ -23,10 +23,35 @@ const OrderCard = ({ order }: OrderCardProps) => {
     return order.items?.length ?? 0
   }, [order])
 
+  const statusLabel =
+    order.status === "canceled"
+      ? "Canceled"
+      : (order.metadata as any)?.return_request
+      ? "Return Requested"
+      : order.fulfillment_status === "delivered"
+      ? "Delivered"
+      : order.fulfillment_status === "shipped"
+      ? "Shipped"
+      : "Confirmed"
+
+  const statusTone =
+    order.status === "canceled"
+      ? "bg-rose-100 text-rose-700"
+      : (order.metadata as any)?.return_request
+      ? "bg-amber-100 text-amber-800"
+      : "bg-emerald-100 text-emerald-800"
+
   return (
     <div className="bg-white flex flex-col" data-testid="order-card">
-      <div className="uppercase text-large-semi mb-1">
-        #<span data-testid="order-display-id">{order.display_id}</span>
+      <div className="flex items-center justify-between gap-2 mb-1">
+        <div className="uppercase text-large-semi">
+          #<span data-testid="order-display-id">{order.display_id}</span>
+        </div>
+        <span
+          className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${statusTone}`}
+        >
+          {statusLabel}
+        </span>
       </div>
       <div className="flex items-center divide-x divide-gray-200 text-small-regular text-ui-fg-base">
         <span className="pr-2" data-testid="order-created-at">

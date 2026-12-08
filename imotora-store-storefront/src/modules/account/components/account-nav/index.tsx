@@ -17,8 +17,16 @@ const AccountNav = ({
 }: {
   customer: HttpTypes.StoreCustomer | null
 }) => {
-  const route = usePathname()
+  const route = usePathname() || ""
   const { countryCode } = useParams() as { countryCode: string }
+  const normalizedRoute = route.replace(new RegExp(`^/${countryCode}(?=/|$)`), "") || "/"
+  const isAccountRoot = normalizedRoute === "/account"
+  const avatarUrl = (customer?.metadata as any)?.avatar_url as string | undefined
+  const initials = (
+    `${customer?.first_name?.[0] || ""}${customer?.last_name?.[0] || ""}` ||
+    customer?.email?.[0] ||
+    "I"
+  ).toUpperCase()
 
   const handleLogout = async () => {
     await signout(countryCode)
@@ -27,7 +35,7 @@ const AccountNav = ({
   return (
     <div>
       <div className="small:hidden" data-testid="mobile-account-nav">
-        {route !== `/${countryCode}/account` ? (
+        {!isAccountRoot ? (
           <LocalizedClientLink
             href="/account"
             className="flex items-center gap-x-2 text-small-regular py-2"
@@ -35,13 +43,25 @@ const AccountNav = ({
           >
             <>
               <ChevronDown className="transform rotate-90" />
-              <span>Account</span>
+              <span>Back to Account</span>
             </>
           </LocalizedClientLink>
         ) : (
           <>
-            <div className="text-xl-semi mb-4 px-8">
-              Hello {customer?.first_name}
+            <div className="flex items-center gap-3 mb-4 px-4 sm:px-8">
+              <div className="w-11 h-11 rounded-full overflow-hidden border-2 border-[var(--imotora-red)] bg-[#0D0D10] text-white flex items-center justify-center shrink-0">
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt="Profile" className="w-full h-full object-cover" />
+                ) : (
+                  <span className="font-racing text-sm font-black">{initials}</span>
+                )}
+              </div>
+              <div className="min-w-0">
+                <div className="text-lg font-extrabold truncate">
+                  Hello {customer?.first_name}
+                </div>
+                <p className="text-xs text-zinc-500 truncate">{customer?.email}</p>
+              </div>
             </div>
             <div className="text-base-regular">
               <ul>
@@ -182,7 +202,9 @@ const AccountNavLink = ({
 }: AccountNavLinkProps) => {
   const { countryCode }: { countryCode: string } = useParams()
 
-  const active = route.split(countryCode)[1] === href
+  const normalizedRoute =
+    (route || "").replace(new RegExp(`^/${countryCode}(?=/|$)`), "") || "/"
+  const active = normalizedRoute === href
   return (
     <LocalizedClientLink
       href={href}

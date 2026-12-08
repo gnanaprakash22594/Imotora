@@ -1,17 +1,33 @@
 import { Suspense } from "react"
 import { listCategories } from "@lib/data/categories"
 import { listCollections } from "@lib/data/collections"
+import { retrieveCustomer } from "@lib/data/customer"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import CartButton from "@modules/layout/components/cart-button"
 import ImotoraNavClient from "@modules/layout/components/imotora-nav-client"
 
 export default async function Nav() {
-  const [categories, collectionsData] = await Promise.all([
+  const [categories, collectionsData, customer] = await Promise.all([
     listCategories().catch(() => []),
     listCollections({ fields: "id, handle, title" }).catch(() => ({
       collections: [],
     })),
+    retrieveCustomer().catch(() => null),
   ])
+
+  const navCustomer = customer
+    ? {
+        name:
+          [customer.first_name, customer.last_name].filter(Boolean).join(" ") ||
+          customer.email,
+        initials: (
+          `${customer.first_name?.[0] || ""}${customer.last_name?.[0] || ""}` ||
+          customer.email?.[0] ||
+          "I"
+        ).toUpperCase(),
+        avatarUrl: ((customer.metadata as any)?.avatar_url as string) || "",
+      }
+    : null
 
   const navCategories = (categories || []).map((c) => ({
     id: c.id,
@@ -29,6 +45,7 @@ export default async function Nav() {
     <ImotoraNavClient
       categories={navCategories}
       collections={navCollections}
+      customer={navCustomer}
       cartSlot={
         <Suspense
           fallback={

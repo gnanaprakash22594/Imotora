@@ -50,6 +50,7 @@ export async function findOrCreateCustomerAndIssueToken(
     phone?: string
     first_name?: string
     last_name?: string
+    avatar_url?: string
     provider: "otp" | "google"
   }
 ) {
@@ -68,6 +69,14 @@ export async function findOrCreateCustomerAndIssueToken(
       has_account: true,
       metadata: {
         auth_provider: input.provider,
+        ...(input.avatar_url ? { avatar_url: input.avatar_url } : {}),
+      },
+    })
+  } else if (input.avatar_url && !(customer.metadata as any)?.avatar_url) {
+    await customerModule.updateCustomers(customer.id, {
+      metadata: {
+        ...(customer.metadata || {}),
+        avatar_url: input.avatar_url,
       },
     })
   }

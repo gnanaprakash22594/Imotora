@@ -17,13 +17,21 @@ type NavCollection = {
   handle: string
 }
 
+type NavCustomer = {
+  name: string
+  initials: string
+  avatarUrl?: string
+}
+
 export default function ImotoraNavClient({
   categories,
   collections,
+  customer,
   cartSlot,
 }: {
   categories: NavCategory[]
   collections: NavCollection[]
+  customer?: NavCustomer | null
   cartSlot: React.ReactNode
 }) {
   const pathname = usePathname()
@@ -268,20 +276,34 @@ export default function ImotoraNavClient({
               />
             </form>
 
-            {/* Account */}
+            {/* Account / User Avatar */}
             <LocalizedClientLink
               href="/account"
-              aria-label="Account"
+              aria-label={customer ? `Account (${customer.name})` : "Account"}
               data-testid="nav-account-link"
-              className="p-2 text-[#111114] hover:text-[var(--imotora-red)] hover:bg-zinc-100 rounded-full transition-colors"
+              className="p-1.5 sm:p-2 text-[#111114] hover:text-[var(--imotora-red)] hover:bg-zinc-100 rounded-full transition-colors flex items-center"
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.9} viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"
-                />
-              </svg>
+              {customer ? (
+                <span className="w-7 h-7 rounded-full overflow-hidden border-2 border-[var(--imotora-red)] bg-[#0D0D10] text-white flex items-center justify-center text-[10px] font-extrabold">
+                  {customer.avatarUrl ? (
+                    <img
+                      src={customer.avatarUrl}
+                      alt={customer.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    customer.initials
+                  )}
+                </span>
+              ) : (
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.9} viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"
+                  />
+                </svg>
+              )}
             </LocalizedClientLink>
 
             {/* Wishlist */}

@@ -2,7 +2,8 @@
 
 import { sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
-import { getAuthHeaders, getCacheOptions } from "./cookies"
+import { getAuthHeaders, getCacheOptions, getCacheTag } from "./cookies"
+import { revalidateTag } from "next/cache"
 import { HttpTypes } from "@medusajs/types"
 
 export const retrieveOrder = async (id: string) => {
@@ -19,11 +20,11 @@ export const retrieveOrder = async (id: string) => {
       method: "GET",
       query: {
         fields:
-          "*payment_collections.payments,*items,*items.metadata,*items.variant,*items.product",
+          "*payment_collections.payments,*items,*items.metadata,*items.variant,*items.product,+metadata,+status,+fulfillment_status,+payment_status",
       },
       headers,
       next,
-      cache: "force-cache",
+      cache: "no-store",
     })
     .then(({ order }) => order)
     .catch((err) => medusaError(err))
@@ -49,15 +50,44 @@ export const listOrders = async (
         limit,
         offset,
         order: "-created_at",
-        fields: "*items,+items.metadata,*items.variant,*items.product",
+        fields:
+          "*items,+items.metadata,*items.variant,*items.product,+metadata,+status,+fulfillment_status,+payment_status",
         ...filters,
       },
       headers,
       next,
-      cache: "force-cache",
+      cache: "no-store",
     })
     .then(({ orders }) => orders)
     .catch((err) => medusaError(err))
+}
+
+export const manageCustomerOrder = async (input: {
+  orderId: string
+  action: "cancel" | "return_request"
+  reason?: string
+}): Promise<{ ok: boolean; message?: string; error?: string }> => {
+  try {
+    const headers = {
+      ...(await getAuthHeaders()),
+    }
+    const res = await sdk.client.fetch<{ ok: boolean; message?: string }>(
+      `/store/orders/${input.orderId}/manage`,
+      {
+        method: "POST",
+        headers,
+        body: {
+          action: input.action,
+          reason: input.reason || "",
+        },
+      }
+    )
+    const orderCacheTag = await getCacheTag("orders")
+    revalidateTag(orderCacheTag)
+    return { ok: true, message: res.message }
+  } catch (err: any) {
+    return { ok: false, error: err?.message || "Failed to update order." }
+  }
 }
 
 export const createTransferRequest = async (

@@ -22,13 +22,13 @@ services:
       - key: COOKIE_SECRET
         generateValue: true
       - key: STORE_CORS
-        value: https://imotora.gnanaprakash22594.workers.dev,http://localhost:3000
+        value: https://imotora.com,https://www.imotora.com,https://imotora.gnanaprakash22594.workers.dev,http://localhost:3000
       - key: ADMIN_CORS
         value: https://imotora-medusa-backend.onrender.com,http://localhost:9000
       - key: AUTH_CORS
-        value: https://imotora.gnanaprakash22594.workers.dev,https://imotora-medusa-backend.onrender.com,http://localhost:3000,http://localhost:9000
+        value: https://imotora.com,https://www.imotora.com,https://imotora.gnanaprakash22594.workers.dev,https://imotora-medusa-backend.onrender.com,http://localhost:3000,http://localhost:9000
       - key: MEDUSA_BACKEND_URL
         value: https://imotora-medusa-backend.onrender.com
       - key: STOREFRONT_URL
-        value: https://imotora.gnanaprakash22594.workers.dev
+        value: https://imotora.com
 
