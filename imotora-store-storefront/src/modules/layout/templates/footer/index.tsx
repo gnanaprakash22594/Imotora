@@ -8,13 +8,13 @@ export default async function Footer() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-10">
           {/* Brand Column — Clean Pure White behind the Official iMotora Logo */}
           <div className="space-y-3">
-            <LocalizedClientLink href="/" className="inline-flex flex-col items-start">
+            <LocalizedClientLink href="/" className="inline-flex flex-col items-center text-center">
               <img
                 src="/images/imotora-logo.png"
                 alt="iMotora"
                 className="h-12 w-auto object-contain"
               />
-              <span className="text-[10px] font-extrabold tracking-[0.28em] text-zinc-800 uppercase mt-1 pl-1">
+              <span className="text-[10px] font-extrabold tracking-[0.28em] text-zinc-800 uppercase mt-1 leading-none">
                 OWN THE GRID
               </span>
             </LocalizedClientLink>

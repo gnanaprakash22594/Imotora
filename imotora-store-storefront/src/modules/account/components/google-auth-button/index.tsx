@@ -24,8 +24,7 @@ export default function GoogleAuthButton({ label = "Continue with Google" }: { l
         googleSignIn({ id_token: idToken }).then((res) => {
           setLoading(false)
           if (res.ok) {
-            window.history.replaceState(null, "", window.location.pathname)
-            router.refresh()
+            window.location.assign("/account")
           } else {
             setError(res.error || "Google sign-in failed")
           }
@@ -60,7 +59,7 @@ export default function GoogleAuthButton({ label = "Continue with Google" }: { l
     setLoading(false)
     if (res.ok) {
       setShowDemoModal(false)
-      router.refresh()
+      window.location.assign("/account")
     } else {
       setError(res.error || "Sign-in failed")
     }

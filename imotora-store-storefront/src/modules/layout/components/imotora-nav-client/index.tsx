@@ -128,7 +128,7 @@ export default function ImotoraNavClient({
           {/* Brand Logo on Clean White */}
           <LocalizedClientLink
             href="/"
-            className="flex flex-col items-start shrink-0 group"
+            className="inline-flex flex-col items-center text-center shrink-0 group"
             data-testid="nav-store-link"
           >
             <img
@@ -136,7 +136,7 @@ export default function ImotoraNavClient({
               alt="iMotora"
               className="h-8 sm:h-11 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03]"
             />
-            <span className="text-[8px] sm:text-[10px] font-extrabold tracking-[0.26em] sm:tracking-[0.28em] text-zinc-800 uppercase mt-0.5 pl-0.5 sm:pl-1">
+            <span className="text-[8px] sm:text-[10px] font-extrabold tracking-[0.26em] sm:tracking-[0.28em] text-zinc-800 uppercase mt-0.5 leading-none">
               OWN THE GRID
             </span>
           </LocalizedClientLink>

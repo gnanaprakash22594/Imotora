@@ -185,7 +185,7 @@ export default function OtpLogin() {
           setError(res.error || "Phone sign-in failed.")
           return
         }
-        router.refresh()
+        window.location.assign("/account")
         return
       }
 
@@ -200,7 +200,7 @@ export default function OtpLogin() {
         return
       }
 
-      router.refresh()
+      window.location.assign("/account")
     } catch (err: any) {
       setLoading(false)
       setError(

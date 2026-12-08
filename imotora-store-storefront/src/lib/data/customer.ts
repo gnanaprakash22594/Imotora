@@ -37,7 +37,7 @@ export const retrieveCustomer =
         },
         headers,
         next,
-        cache: "force-cache",
+        cache: "no-store",
       })
       .then(({ customer }) => customer)
       .catch(() => null)
@@ -96,12 +96,12 @@ export async function signup(_currentState: unknown, formData: FormData) {
     const customerCacheTag = await getCacheTag("customers")
     revalidateTag(customerCacheTag)
 
-    await transferCart()
-
-    return createdCustomer
+    await transferCart().catch(() => {})
   } catch (error: any) {
     return error.toString()
   }
+
+  redirect("/account")
 }
 
 export async function login(_currentState: unknown, formData: FormData) {
@@ -122,9 +122,11 @@ export async function login(_currentState: unknown, formData: FormData) {
 
   try {
     await transferCart()
-  } catch (error: any) {
-    return error.toString()
+  } catch {
+    // non-fatal if no guest cart exists
   }
+
+  redirect("/account")
 }
 
 export const updateCustomerProfileMeta = async (
