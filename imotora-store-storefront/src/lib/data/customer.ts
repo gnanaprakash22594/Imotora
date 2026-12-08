@@ -344,10 +344,61 @@ export async function getGoogleAuthConfig(): Promise<{
   try {
     return await sdk.client.fetch<{ configured: boolean; auth_url?: string }>(
       `/store/auth/google`,
-      { method: "GET" }
+      { method: "GET", cache: "no-store" }
     )
   } catch {
     return { configured: false }
+  }
+}
+
+export async function getFirebasePhoneConfig(): Promise<{
+  configured: boolean
+  config?: {
+    apiKey: string
+    authDomain: string
+    projectId: string
+    appId?: string
+  }
+}> {
+  try {
+    return await sdk.client.fetch<{
+      configured: boolean
+      config?: {
+        apiKey: string
+        authDomain: string
+        projectId: string
+        appId?: string
+      }
+    }>(`/store/auth/firebase`, { method: "GET", cache: "no-store" })
+  } catch {
+    return { configured: false }
+  }
+}
+
+export async function firebasePhoneSignIn(
+  idToken: string
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await sdk.client.fetch<{
+      token: string
+      customer: HttpTypes.StoreCustomer
+    }>(`/store/auth/firebase`, {
+      method: "POST",
+      body: { id_token: idToken },
+    })
+
+    if (!res?.token) {
+      return { ok: false, error: "Phone sign-in failed" }
+    }
+
+    await setAuthToken(res.token)
+    const customerCacheTag = await getCacheTag("customers")
+    revalidateTag(customerCacheTag)
+    await transferCart().catch(() => {})
+
+    return { ok: true }
+  } catch (err: any) {
+    return { ok: false, error: err?.message || "Phone sign-in failed" }
   }
 }
 
